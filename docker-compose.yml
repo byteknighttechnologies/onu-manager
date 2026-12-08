@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: onu_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: onu_db
+      POSTGRES_USER: onu_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U onu_user -d onu_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: onu_manager
+    restart: always
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./app:/app/app
+    environment:
+      - PYTHONPATH=/app
+      - DATABASE_URL=${DATABASE_URL:-postgresql://onu_user:changeme@db:5432/onu_db}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-change_me_to_a_valid_fernet_key}
+      - UISP_API_URL=${UISP_API_URL}
+      - UISP_USERNAME=${UISP_USERNAME}
+      - UISP_PASSWORD=${UISP_PASSWORD}
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

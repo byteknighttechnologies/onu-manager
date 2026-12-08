@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ONU Manager</title>
+  <meta name="theme-color" content="#0284c7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ONU Manager">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/888/888857.png">
+  <link rel="manifest" href='data:application/manifest+json,{"name":"ONU Manager","short_name":"ONU Manager","start_url":"/","display":"standalone","background_color":"#fafafc","theme_color":"#0284c7","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/888/888857.png","sizes":"512x512","type":"image/png"}]}'>
+  <style>
+    * { box-sizing: border-box; font-family: apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #fafafc; color: #1e293b; padding: 1.5rem; margin: 0; }
+    .container { max-width: 1100px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); position: relative; overflow: hidden; }
+
+    #statusBanner {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 320px;
+      max-width: 450px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15), 0 8px 10px -6px rgba(0,0,0,0.1);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #statusBanner.info { display: flex; background-color: #0284c7; color: white; border: 1px solid #0369a1; }
+    #statusBanner.success { display: flex; background-color: #15803d; color: white; border: 1px solid #166534; }
+    #statusBanner.error { display: flex; background-color: #b91c1c; color: white; border: 1px solid #991b1b; }
+
+    #siteMismatchAlert { display: none; background-color: #fef3c7; border: 1px solid #fde68a; color: #92400e; padding: 12px 16px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; margin-bottom: 1.5rem; align-items: center; }
+    .progress-bar-container { width: 100%; background-color: #e2e8f0; height: 4px; position: absolute; top: 0; left: 0; display: none; }
+    .progress-bar-fill { width: 30%; height: 100%; background-color: #0284c7; position: absolute; animation: indeterminate 1.5s infinite linear; }
+    @keyframes indeterminate { 0% { left: -35%; width: 33%; } 60% { left: 100%; width: 100%; } 100% { left: 100%; width: 100%; } }
+
+    .spinner { border: 2px solid rgba(255,255,255,0.3); width: 16px; height: 16px; border-radius: 50%; border-left-color: #ffffff; animation: spin 0.8s linear infinite; display: inline-block; margin-right: 8px; vertical-align: middle; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem; margin-bottom: 1.25rem; gap: 1rem; }
+    header h1 { margin: 0; font-size: 1.5rem; color: #0f172a; }
+    header p { margin: 4px 0 0; font-size: 0.875rem; color: #64748b; }
+
+    .controls { display: flex; gap: 8px; width: 100%; max-width: 400px; align-items: center; }
+    input, select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; font-size: 0.875rem; }
+    .btn { border: none; border-radius: 6px; padding: 8px 16px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; background-color: #cbd5e1 !important; color: #64748b !important; }
+    .btn-primary { background-color: #0284c7; color: white; }
+    .btn-primary:hover:not(:disabled) { background-color: #0369a1; }
+    .btn-secondary { background-color: #475569; color: white; }
+    .btn-secondary:hover:not(:disabled) { background-color: #334155; }
+    .btn-warning { background-color: #d97706; color: white; }
+    .btn-warning:hover:not(:disabled) { background-color: #b45309; }
+    .btn-danger { background-color: #dc2626; color: white; }
+    .btn-danger:hover:not(:disabled) { background-color: #991b1b; }
+
+    .vendor-toggle-btn { background: #fff; border: 1px solid #cbd5e1; color: #475569; border-radius: 20px; padding: 5px 14px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .vendor-toggle-btn.active-ubiquiti { background: #0284c7; color: white; border-color: #0284c7; }
+    .vendor-toggle-btn.active-calix { background: #0059b3; color: white; border-color: #0059b3; }
+
+    .primary-tabs { display: flex; gap: 1.5rem; border-bottom: 2px solid #e2e8f0; margin-bottom: 0.75rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; align-items: center; }
+    .primary-tabs::-webkit-scrollbar { display: none; }
+    .primary-tab { padding-bottom: 10px; cursor: pointer; font-size: 0.95rem; color: #64748b; font-weight: 600; whitespace: nowrap; transition: color 0.2s; }
+    .primary-tab.active { border-bottom: 3px solid #0284c7; color: #0284c7; margin-bottom: -2px; }
+    .primary-tab.active-calix-tab { border-bottom: 3px solid #0059b3; color: #0059b3; margin-bottom: -2px; }
+
+    .sub-tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; padding: 4px 0; }
+    .sub-tabs::-webkit-scrollbar { display: none; }
+    .sub-tab-group { display: none; gap: 8px; flex-wrap: wrap; }
+    .sub-tab-group.active { display: flex; }
+    .sub-tab { padding: 6px 14px; border-radius: 20px; background-color: #f1f5f9; cursor: pointer; font-size: 0.8rem; color: #475569; font-weight: 600; transition: all 0.2s; }
+    .sub-tab.active { background-color: #0284c7; color: #ffffff; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .card { background: #fafafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }
+
+    .metric-label { font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
+    .metric-val { font-size: 1.125rem; font-weight: 600; margin-top: 4px; }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .form-group input, .form-group select { width: 100%; }
+
+    .badge-online { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .badge-offline { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .badge-warning { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+
+    .live-pulse { height: 8px; width: 8px; background-color: #10b981; border-radius: 50%; display: inline-block; margin-left: 6px; animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.875rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+    th { background-color: #f1f5f9; font-weight: 600; color: #475569; }
+
+    .pagination-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0; flex-wrap: wrap; gap: 8px; }
+    .pagination-info { font-size: 0.8rem; color: #64748b; font-weight: 500; }
+    .pagination-controls { display: flex; gap: 6px; align-items: center; }
+
+    details { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; margin-bottom: 1rem; transition: all 0.25s ease; }
+    details[open] { padding-bottom: 14px; }
+    summary { font-weight: 600; font-size: 0.875rem; color: #0f172a; cursor: pointer; user-select: none; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "▼"; font-size: 0.7rem; color: #64748b; transition: transform 0.25s; }
+    details[open] summary::after { transform: rotate(180deg); }
+
+    .modal-backdrop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.4); z-index: 9998; backdrop-filter: blur(2px); }
+    .modal-dialog { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #ffffff; padding: 1.5rem; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); z-index: 9999; width: 90%; max-width: 440px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div id="progressBar" class="progress-bar-container">
+    <div class="progress-bar-fill"></div>
+  </div>
+
+  <div id="statusBanner">
+    <span id="statusText"></span>
+    <button onclick="hideStatusBanner()" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:bold; font-size:1.1rem;">&times;</button>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop" onclick="closeCalixModal()"></div>
+  <div id="calixModal" class="modal-dialog">
+    <h3 style="margin-top:0; margin-bottom:0.5rem; font-size:1.125rem;">Register Calix OLT Chassis</h3>
+    <p style="font-size:0.8rem; color:#64748b; margin-top:0; margin-bottom:1.25rem;">Add a new Calix OLT management chassis.</p>
+    <div class="form-group">
+      <label>Chassis Name</label>
+      <input type="text" id="modalChassisName" placeholder="e.g. OLT-01">
+    </div>
+    <div class="form-group" style="margin-bottom: 1.5rem;">
+      <label>Host IP Address</label>
+      <input type="text" id="modalChassisHost" placeholder="e.g. 10.0.0.1">
+    </div>
+    <div style="display: flex; gap: 8px; justify-content: flex-end;">
+      <button onclick="closeCalixModal()" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 14px;">Cancel</button>
+      <button onclick="submitCalixChassisModal()" class="btn btn-primary" style="font-size: 0.8rem; padding: 6px 14px; background-color: #0059b3;">Save Chassis</button>
+    </div>
+  </div>
+
+  <header>
+    <div>
+      <h1 id="devTitle">ONU Manager</h1>
+      <p id="devSub">Select a device or platform context</p>
+    </div>
+    <div class="controls">
+      <select id="vendorSelect" style="display:none;">
+        <option value="ubiquiti" selected>Ubiquiti</option>
+        <option value="calix">Calix</option>
+      </select>
+      <button id="btnVendorUbis" type="button" class="vendor-toggle-btn active-ubiquiti" onclick="switchPlatformContext('ubiquiti')">Ubiquiti</button>
+      <button id="btnVendorCalix" type="button" class="vendor-toggle-btn" onclick="switchPlatformContext('calix')">Calix</button>
+
+      <input type="text" id="deviceIdInput" placeholder="Enter SN or UUID..." style="flex: 1;">
+      <button id="inspectBtn" onclick="inspectDevice(true)" class="btn btn-primary">Inspect</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: UBIQUITI UISP MANAGEMENT SUITE -->
+  <div id="view-uisp">
+    <div id="siteMismatchAlert">
+      <div>
+        <strong>Site Mismatch Detected:</strong> Device is physically on an OLT at a different site than assigned in UISP.
+      </div>
+      <button onclick="switchCategory('provisioning', 'adoption')" class="btn btn-warning" style="padding: 4px 12px; font-size: 0.75rem; margin-top: 4px;">Fix Site Assignment</button>
+    </div>
+
+    <div class="primary-tabs">
+      <div class="primary-tab active" onclick="switchCategory('monitoring', 'status')">Monitoring & Telemetry <span class="live-pulse" title="Auto-refreshing every 60s"></span></div>
+      <div class="primary-tab" onclick="switchCategory('provisioning', 'bulk')">Provisioning & Adoption</div>
+      <div class="primary-tab" onclick="switchCategory('network', 'mode')">Network & VLAN Config</div>
+    </div>
+
+    <div class="sub-tabs">
+      <div id="subgroup-monitoring" class="sub-tab-group active">
+        <div class="sub-tab active" onclick="switchSubTab('monitoring', 'status')">Status & Telemetry</div>
+        <div class="sub-tab" onclick="switchSubTab('monitoring', 'olts')">OLT Infrastructure</div>
+      </div>
+
+      <div id="subgroup-provisioning" class="sub-tab-group">
+        <div class="sub-tab active" onclick="switchSubTab('provisioning', 'bulk')">Bulk Auto-Adopt</div>
+        <div class="sub-tab" onclick="switchSubTab('provisioning', 'adoption')">Authorize / Move Site</div>
+      </div>
+
+      <div id="subgroup-network" class="sub-tab-group">
+        <div class="sub-tab active" onclick="switchSubTab('network', 'mode')">Mode & WAN Credentials</div>
+        <div class="sub-tab" onclick="switchSubTab('network', 'vlan')">WAN & LAN Service VLAN</div>
+        <div class="sub-tab" onclick="switchSubTab('network', 'wifi')">WiFi Radio Info</div>
+      </div>
+    </div>
+
+    <div id="tab-status" class="tab-content active">
+      <div class="grid-4 mb-4">
+        <div class="card">
+          <div class="metric-label">Status</div>
+          <div class="metric-val" id="devStatusBadge"><span class="badge-online">ACTIVE</span></div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Operating Mode</div>
+          <div class="metric-val" style="color: #6366f1;" id="devModeBadge">LOADING...</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Rx Optical Power</div>
+          <div class="metric-val" style="color: #0284c7;" id="devRxPower">-24.0 dBm</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Experience Score</div>
+          <div class="metric-val" style="color: #10b981;" id="devExperienceScore">100%</div>
+        </div>
+      </div>
+
+      <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 1rem; gap: 1rem;">
+        <div>
+          <h4 style="margin: 0; font-size: 0.95rem; color: #0f172a;">Quick Actions Toolbar</h4>
+          <p style="margin: 4px 0 0; font-size: 0.8rem; color: #64748b;">Fast controls for current ONU hardware.</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="btnQuickBridge" onclick="setMode('bridge')" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;">Bridge Mode</button>
+          <button id="btnQuickRouter" onclick="setMode('router')" class="btn btn-primary" style="font-size: 0.8rem; padding: 6px 12px;">Router Mode</button>
+          <button id="btnRebootDev" onclick="rebootDevice()" class="btn btn-danger" style="font-size: 0.8rem; padding: 6px 12px;">Reboot ONU</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-olts" class="tab-content">
+      <div class="card">
+        <h3 style="margin: 0;">Network OLT Infrastructure Status</h3>
+        <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 1rem;">Real-time online status and IP reachability across active OLT sites.</p>
+        <div id="oltGrid" class="grid-3">
+          <div style="font-size: 0.875rem; color: #64748b;">Loading OLT infrastructure status...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-bulk" class="tab-content">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <h3 style="margin: 0;">Unassigned ONU Discovery & Bulk Adoption</h3>
+            <p style="font-size: 0.875rem; color: #64748b; margin: 4px 0 0;">Auto-detect parent OLT topology and authorize pending ONUs in batch.</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button onclick="loadUnassignedOnus()" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 14px;">Refresh Discovery Scan</button>
+            <button id="btnBulkAdopt" onclick="runBulkAdoption()" class="btn btn-primary" style="font-size: 0.8rem; padding: 6px 14px;">Auto-Adopt All Pending ONUs</button>
+          </div>
+        </div>
+        <div id="unassignedTableContainer">
+          <p style="font-size: 0.875rem; color: #64748b;">Click tab to load unassigned devices...</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-adoption" class="tab-content">
+      <div class="card">
+        <h3 style="margin: 0;">Device Site Authorization & Migration</h3>
+        <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 1rem;">Authorize a new ONU or re-assign an existing ONU to a new OLT site.</p>
+        <div class="form-group" style="max-width: 300px;">
+          <label>Target Site Assignment</label>
+          <select id="siteSelect">
+            <option value="auto">Auto-Detect Parent OLT Site</option>
+          </select>
+        </div>
+        <button id="tabAuthBtn" onclick="authorizeDevice()" class="btn btn-primary">Re-assign / Authorize Site</button>
+      </div>
+    </div>
+
+    <div id="tab-mode" class="tab-content">
+      <details open>
+        <summary>Operational Mode Management</summary>
+        <p style="font-size: 0.875rem; color: #64748b; margin: 8px 0 1rem;">Configure whether the UFiber device handles routing or acts as a transparent L2 bridge.</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+          <button id="btnBridgeMode" onclick="setMode('bridge')" class="btn btn-secondary">Enable Bridge Mode</button>
+          <button id="btnRouterMode" onclick="setMode('router')" class="btn btn-primary">Enable Router Mode</button>
+        </div>
+      </details>
+      <details open>
+        <summary>WAN Protocol & Credentials (Router Mode)</summary>
+        <p style="font-size: 0.875rem; color: #64748b; margin: 8px 0 1rem;">Select IPv4 & IPv6 WAN parameters and update credentials.</p>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>IPv4 WAN Mode</label>
+            <select id="wanModeSelect" onchange="togglePppoeFields()">
+              <option value="dhcp">DHCP (Automatic IP)</option>
+              <option value="pppoe">PPPoE (Username / Password)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>IPv6 WAN State</label>
+            <select id="ipv6EnableSelect">
+              <option value="false">IPv6 Disabled</option>
+              <option value="true">IPv6 Enabled (SLAAC Auto)</option>
+            </select>
+          </div>
+        </div>
+        <div id="pppoeFields" class="grid-2" style="display: none;">
+          <div class="form-group">
+            <label>PPPoE Username</label>
+            <input type="text" id="pppoeUser" placeholder="e.g. client@isp.com">
+          </div>
+          <div class="form-group">
+            <label>PPPoE Password</label>
+            <input type="password" id="pppoePass" placeholder="••••••••">
+          </div>
+        </div>
+        <div style="background-color: #f1f5f9; border-left: 4px solid #64748b; padding: 10px 14px; border-radius: 6px; font-size: 0.8rem; color: #475569; margin-top: 0.75rem; margin-bottom: 1rem;">
+          <strong>Firmware Requirement Notice:</strong> IPv6 state management and structured WAN parameters are supported on devices running firmware <strong>4.8.0 / 4.9.0 / 4.9.1</strong>.
+        </div>
+        <button id="btnSaveWan" onclick="saveWanConfig()" class="btn btn-primary">Apply WAN Configuration</button>
+      </details>
+    </div>
+
+    <div id="tab-vlan" class="tab-content">
+      <details open>
+        <summary>WAN VLAN Configuration (Router Mode Only)</summary>
+        <p style="font-size: 0.875rem; color: #64748b; margin: 8px 0 1rem;">Explicitly update the WAN VLAN ID for devices configured in Router mode.</p>
+        <div style="display: flex; gap: 1rem; align-items: flex-end; max-width: 450px;">
+          <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label>WAN VLAN ID</label>
+            <input type="number" id="wanVlanInput" placeholder="e.g. 40">
+          </div>
+          <button id="btnUpdateWanVlan" onclick="updateWanVlan()" class="btn btn-primary">Update WAN VLAN</button>
+        </div>
+      </details>
+      <details open>
+        <summary>Service LAN VLAN Configuration</summary>
+        <p style="font-size: 0.875rem; color: #64748b; margin: 8px 0 1rem;">Assign untagged (native PVID) and tagged VLANs to physical LAN ports.</p>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>LAN Port</label>
+            <select id="vlanPortSelect">
+              <option value="1">LAN Port 1</option>
+              <option value="2">LAN Port 2</option>
+              <option value="3">LAN Port 3</option>
+              <option value="4">LAN Port 4</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Port Mode</label>
+            <select id="vlanModeSelect">
+              <option value="access">Access (Untagged Only)</option>
+              <option value="trunk">Trunk (Tagged + Untagged)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Untagged VLAN (Native PVID)</label>
+            <input type="number" id="untaggedVlanInput" placeholder="e.g. 100">
+          </div>
+          <div class="form-group">
+            <label>Tagged VLANs (Comma separated)</label>
+            <input type="text" id="taggedVlansInput" placeholder="e.g. 200, 300, 400">
+          </div>
+        </div>
+        <button id="btnApplyVlan" onclick="applyVlanConfig()" class="btn btn-primary">Apply LAN VLAN Configuration</button>
+      </details>
+    </div>
+
+    <div id="tab-wifi" class="tab-content">
+      <div class="card mb-3">
+        <h3 style="margin: 0;">Wi-Fi & Radio Interface Information</h3>
+        <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 1rem;">Hardware Wi-Fi 6 radio metrics for UFiber WiFi 6 ONUs.</p>
+        <div class="grid-2 mb-3">
+          <div class="card" style="margin: 0;">
+            <div class="metric-label">Radio Capability</div>
+            <div class="metric-val" style="color: #0284c7;">Wi-Fi 6 (Integrated)</div>
+          </div>
+          <div class="card" style="margin: 0;">
+            <div class="metric-label">Management Domain</div>
+            <div class="metric-val" style="color: #059669;">UISP Controller</div>
+          </div>
+        </div>
+        <div style="background-color: #ebf2fe; border-left: 4px solid #0284c7; padding: 14px 18px; border-radius: 6px; font-size: 0.875rem; color: #0369a1; margin-top: 1rem; line-height: 1.5;">
+          <strong>Information on Wi-Fi Provisioning:</strong> On UFiber WiFi 6 hardware running firmware 4.9.1+, wireless SSIDs and passphrases are managed directly inside the main <strong>UISP web interface</strong> via ONU Auto-Provisioning or Subscriber CRM Service profiles.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: CALIX E7 OLT MANAGEMENT SUITE -->
+  <div id="view-calix" style="display: none;">
+    <div class="primary-tabs">
+      <div id="calix-tab-inspect-btn" class="primary-tab active-calix-tab" onclick="switchCalixTab('inspect')">ONT Inspection & Telemetry</div>
+      <div id="calix-tab-onts-btn" class="primary-tab" onclick="switchCalixTab('onts')">Provisioned ONTs</div>
+      <div id="calix-tab-unassigned-btn" class="primary-tab" onclick="switchCalixTab('unassigned')">Discovered Unassigned ONTs</div>
+      <div id="calix-tab-registry-btn" class="primary-tab" onclick="switchCalixTab('registry')">Calix OLT Registry</div>
+    </div>
+
+    <div id="calix-pane-inspect" class="tab-content active">
+      <div class="grid-4 mb-4">
+        <div class="card">
+          <div class="metric-label">ONT Status</div>
+          <div class="metric-val" id="calixDevStatusBadge"><span class="badge-online">ENABLED</span></div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Hardware Profile</div>
+          <div class="metric-val" style="color: #0059b3;" id="calixDevModelBadge">844G</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Rx Optical Power</div>
+          <div class="metric-val" style="color: #059669;" id="calixDevRxPower">-21.5 dBm</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Experience Score</div>
+          <div class="metric-val" style="color: #10b981;" id="calixDevExperienceScore">100%</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h4 style="margin: 0; font-size: 0.95rem; color: #0f172a;">Active OLT Target Info</h4>
+            <p style="margin: 4px 0 0; font-size: 0.8rem; color: #64748b;" id="calixChassisDetailLabel">Parent OLT: OLT-01 (10.0.0.1)</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button onclick="rebootDevice()" class="btn btn-danger" style="font-size: 0.8rem; padding: 6px 12px;">Reboot ONT</button>
+            <button onclick="inspectDevice(true)" class="btn btn-primary" style="background-color: #0059b3; font-size: 0.8rem; padding: 6px 12px;">Refresh Telemetry</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 1rem;">
+        <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem; color: #0f172a;">Active ONT Alarms</h4>
+        <div id="calixActiveAlarmsContainer">
+          <p style="font-size: 0.8rem; color: #64748b; margin: 0;">No active alarms registered for this ONT.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 1rem;">
+        <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem; color: #0f172a;">Historical Alarm & Event Log</h4>
+        <div id="calixAlarmHistoryContainer">
+          <p style="font-size: 0.8rem; color: #64748b; margin: 0;">Inspect an ONT to fetch historical logs.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="calix-pane-registry" class="tab-content">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <div>
+            <h3 style="margin: 0;">Calix OLT Registry</h3>
+            <p style="font-size: 0.875rem; color: #64748b; margin: 4px 0 0;">Registered OLT chassis targets.</p>
+          </div>
+          <button onclick="openCalixModal()" class="btn btn-primary" style="background-color: #0059b3;">Register New Calix OLT</button>
+        </div>
+        <div id="calixChassisGrid" class="grid-3">
+          <div style="font-size: 0.875rem; color: #64748b;">Loading Calix chassis list...</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="calix-pane-onts" class="tab-content">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h3 style="margin: 0;">Provisioned Calix ONTs</h3>
+            <p style="font-size: 0.875rem; color: #64748b; margin: 4px 0 0;">Persisted in local database across registered Calix OLTs.</p>
+          </div>
+          <input type="text" id="calixSearchInput" onkeyup="filterAndPaginateCalixONTs()" placeholder="Filter chassis, SN, or sub ID..." style="padding: 6px 12px; font-size: 0.8rem; width: 240px;">
+        </div>
+        <div id="calixProvisionedTableContainer">
+          <p style="font-size: 0.875rem; color: #64748b;">Click tab to query provisioned ONTs.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="calix-pane-unassigned" class="tab-content">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <div>
+            <h3 style="margin: 0;">Discovered Unassigned Calix ONTs</h3>
+            <p style="font-size: 0.875rem; color: #64748b; margin: 4px 0 0;">Hardware detected on PON ports awaiting provisioning.</p>
+          </div>
+          <button onclick="loadCalixUnassigned()" class="btn btn-primary" style="background-color: #0059b3;">Refresh Discovery Scan</button>
+        </div>
+        <div id="calixUnassignedTableContainer">
+          <p style="font-size: 0.875rem; color: #64748b;">Loading unassigned Calix ONTs...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let isActionInProgress = false;
+  let autoRefreshInterval = null;
+  let calixOntsAllData = [];
+  let calixOntsFilteredData = [];
+  let calixOntsCurrentPage = 1;
+  const calixOntsPageSize = 10;
+
+  function openCalixModal() {
+    document.getElementById("modalChassisName").value = "";
+    document.getElementById("modalChassisHost").value = "";
+    document.getElementById("modalBackdrop").style.display = "block";
+    document.getElementById("calixModal").style.display = "block";
+  }
+
+  function closeCalixModal() {
+    document.getElementById("modalBackdrop").style.display = "none";
+    document.getElementById("calixModal").style.display = "none";
+  }
+
+  async function submitCalixChassisModal() {
+    const name = document.getElementById("modalChassisName").value.trim();
+    const host = document.getElementById("modalChassisHost").value.trim();
+    if (!name || !host) {
+      showStatus("Both Chassis Name and Host IP address are required.", "error");
+      return;
+    }
+    closeCalixModal();
+    showStatus(`Registering Calix OLT ${name} (${host})...`, "info", true);
+
+    try {
+      const res = await fetch("/api/calix/chassis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name, host: host })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showStatus(data.message || `Successfully registered OLT ${name}.`, "success");
+        loadCalixChassis();
+      } else {
+        showStatus(`Error: ${data.detail}`, "error");
+      }
+    } catch (e) {
+      showStatus(`Failed to register chassis: ${e.message}`, "error");
+    }
+  }
+
+  function switchPlatformContext(vendor) {
+    const select = document.getElementById('vendorSelect');
+    select.value = vendor;
+
+    const btnUbis = document.getElementById('btnVendorUbis');
+    const btnCalix = document.getElementById('btnVendorCalix');
+    const uispView = document.getElementById('view-uisp');
+    const calixView = document.getElementById('view-calix');
+
+    if (vendor === 'ubiquiti') {
+      btnUbis.className = "vendor-toggle-btn active-ubiquiti";
+      btnCalix.className = "vendor-toggle-btn";
+      uispView.style.display = "block";
+      calixView.style.display = "none";
+      document.getElementById('devTitle').textContent = "ONU Manager";
+      document.getElementById('devSub').textContent = "Select a device to manage configuration";
+    } else {
+      btnCalix.className = "vendor-toggle-btn active-calix";
+      btnUbis.className = "vendor-toggle-btn";
+      uispView.style.display = "none";
+      calixView.style.display = "block";
+      document.getElementById('devTitle').textContent = "Calix OLT Manager";
+      document.getElementById('devSub').textContent = "Manage Calix OLT chassis registry and ONTs";
+      switchCalixTab('inspect');
+    }
+  }
+
+  let calixHistoryCurrentPage = 1;
+  const CALIX_HIST_PAGE_SIZE = 10;
+  let calixHistoricalLogItems = [];
+
+  function renderCalixHistoryPage(page = 1) {
+    calixHistoryCurrentPage = page;
+    const histDiv = document.getElementById("calixAlarmHistoryContainer");
+    if (!histDiv) return;
+
+    if (!calixHistoricalLogItems || calixHistoricalLogItems.length === 0) {
+      histDiv.innerHTML = "<p style=\"font-size: 0.8rem; color: #64748b; margin: 0;\">No recent alarms or events recorded for this device.</p>";
+      return;
+    }
+
+    const totalItems = calixHistoricalLogItems.length;
+    const totalPages = Math.ceil(totalItems / CALIX_HIST_PAGE_SIZE);
+    if (calixHistoryCurrentPage < 1) calixHistoryCurrentPage = 1;
+    if (calixHistoryCurrentPage > totalPages) calixHistoryCurrentPage = totalPages;
+
+    const startIdx = (calixHistoryCurrentPage - 1) * CALIX_HIST_PAGE_SIZE;
+    const endIdx = startIdx + CALIX_HIST_PAGE_SIZE;
+    const pageItems = calixHistoricalLogItems.slice(startIdx, endIdx);
+
+    let histHtml = "<table><thead><tr><th>Time</th><th>Type</th><th>Details / State</th></tr></thead><tbody>";
+    pageItems.forEach(item => {
+      histHtml += `<tr><td>${item.time}</td><td>${item.badge}</td><td>${item.details}</td></tr>`;
+    });
+    histHtml += "</tbody></table>";
+
+    histHtml += `
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid #f1f5f9; font-size: 0.8rem;">
+        <span style="color: #64748b;">Showing <strong>${startIdx + 1}–${Math.min(endIdx, totalItems)}</strong> of <strong>${totalItems}</strong> entries</span>
+        <div style="display: flex; gap: 0.35rem; align-items: center;">
+          <button type="button" class="btn" style="padding: 2px 8px; font-size: 0.75rem; border: 1px solid #cbd5e1; background: #fff; cursor: pointer;" onclick="renderCalixHistoryPage(${calixHistoryCurrentPage - 1})" ${calixHistoryCurrentPage <= 1 ? "disabled style='opacity:0.5; cursor:not-allowed; padding: 2px 8px; font-size: 0.75rem; border: 1px solid #cbd5e1; background: #f8fafc;'" : ""}>&laquo; Prev</button>
+          <span style="color: #334155; font-weight: 600; padding: 0 4px;">Page ${calixHistoryCurrentPage} of ${totalPages}</span>
+          <button type="button" class="btn" style="padding: 2px 8px; font-size: 0.75rem; border: 1px solid #cbd5e1; background: #fff; cursor: pointer;" onclick="renderCalixHistoryPage(${calixHistoryCurrentPage + 1})" ${calixHistoryCurrentPage >= totalPages ? "disabled style='opacity:0.5; cursor:not-allowed; padding: 2px 8px; font-size: 0.75rem; border: 1px solid #cbd5e1; background: #f8fafc;'" : ""}>Next &raquo;</button>
+        </div>
+      </div>
+    `;
+
+    histDiv.innerHTML = histHtml;
+  }
+
+  async function loadCalixAlarms(devId) {
+    const activeDiv = document.getElementById("calixActiveAlarmsContainer");
+    const histDiv = document.getElementById("calixAlarmHistoryContainer");
+    if (!activeDiv || !histDiv) return;
+
+    activeDiv.innerHTML = "<p style=\"font-size: 0.8rem; color: #64748b; margin: 0;\">Querying active alarms...</p>";
+    histDiv.innerHTML = "<p style=\"font-size: 0.8rem; color: #64748b; margin: 0;\">Querying event log...</p>";
+
+    try {
+      const res = await fetch(`/api/device/calix/${devId}/alarms`);
+      if (!res.ok) throw new Error("Failed to load alarms");
+      const data = await res.json();
+
+      if (!data.active_alarms || data.active_alarms.length === 0) {
+        activeDiv.innerHTML = "<p style=\"font-size: 0.8rem; color: #15803d; font-weight: 600; margin: 0;\">✓ All clear: No active alarms on this ONT.</p>";
+      } else {
+        let actHtml = "<table><thead><tr><th>Occurred Time</th><th>Severity</th><th>Alarm Description</th></tr></thead><tbody>";
+        data.active_alarms.forEach(a => {
+          const sevBadge = a.severity === "critical" || a.severity === "major"
+            ? "<span class=\"badge-offline\">" + a.severity.toUpperCase() + "</span>"
+            : "<span class=\"badge-warning\">" + a.severity.toUpperCase() + "</span>";
+          actHtml += `<tr><td>${a.time}</td><td>${sevBadge}</td><td><strong>${a.description}</strong></td></tr>`;
+        });
+        actHtml += "</tbody></table>";
+        activeDiv.innerHTML = actHtml;
+      }
+
+      calixHistoricalLogItems = [];
+
+      (data.alarm_history || []).forEach(h => {
+        const isClear = (h.state || "").toLowerCase() === "clear";
+        const badge = isClear
+          ? "<span class=\"badge-online\">CLEARED</span>"
+          : "<span class=\"badge-warning\">" + (h.state || "ALARM").toUpperCase() + "</span>";
+        calixHistoricalLogItems.push({
+          time: h.time || "",
+          badge: badge,
+          details: h.description || ""
+        });
+      });
+
+      (data.event_history || []).forEach(e => {
+        calixHistoricalLogItems.push({
+          time: e.time || "",
+          badge: "<span class=\"badge-online\" style=\"background:#e0f2fe; color:#0369a1; border-color:#bae6fd;\">EVENT</span>",
+          details: e.details || e.target || ""
+        });
+      });
+
+      calixHistoricalLogItems.sort((a, b) => (b.time || "").localeCompare(a.time || ""));
+      renderCalixHistoryPage(1);
+
+    } catch (err) {
+      activeDiv.innerHTML = "<p style=\"font-size: 0.8rem; color: #b91c1c; margin: 0;\">Failed to retrieve alarms.</p>";
+      histDiv.innerHTML = "<p style=\"font-size: 0.8rem; color: #b91c1c; margin: 0;\">Failed to retrieve event history.</p>";
+    }
+  }
+
+  function switchCalixTab(tab) {
+    document.querySelectorAll('#view-calix .primary-tab').forEach(b => {
+      b.classList.remove('active', 'active-calix-tab');
+    });
+
+    document.getElementById('calix-pane-inspect').classList.remove('active');
+    document.getElementById('calix-pane-registry').classList.remove('active');
+    document.getElementById('calix-pane-onts').classList.remove('active');
+    document.getElementById('calix-pane-unassigned').classList.remove('active');
+
+    if (tab === 'inspect') {
+      document.getElementById('calix-tab-inspect-btn').classList.add('active-calix-tab');
+      document.getElementById('calix-pane-inspect').classList.add('active');
+    } else if (tab === 'registry') {
+      document.getElementById('calix-tab-registry-btn').classList.add('active-calix-tab');
+      document.getElementById('calix-pane-registry').classList.add('active');
+      loadCalixChassis();
+    } else if (tab === 'onts') {
+      document.getElementById('calix-tab-onts-btn').classList.add('active-calix-tab');
+      document.getElementById('calix-pane-onts').classList.add('active');
+      loadCalixProvisionedONTs();
+    } else if (tab === 'unassigned') {
+      document.getElementById('calix-tab-unassigned-btn').classList.add('active-calix-tab');
+      document.getElementById('calix-pane-unassigned').classList.add('active');
+      loadCalixUnassigned();
+    }
+  }
+
+  async function loadCalixChassis() {
+    const grid = document.getElementById('calixChassisGrid');
+    grid.innerHTML = '<div style="font-size: 0.875rem; color: #64748b;">Loading Calix chassis list...</div>';
+
+    try {
+      const res = await fetch('/api/calix/chassis');
+      if (res.ok) {
+        const list = await res.json();
+        if (!list || list.length === 0) {
+          grid.innerHTML = '<div style="font-size: 0.875rem; color: #64748b;">No Calix OLTs registered.</div>';
+          return;
+        }
+
+        grid.innerHTML = '';
+        list.forEach(c => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.style.margin = '0';
+          card.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.75rem;">
+              <div>
+                <div style="font-size: 1rem; font-weight: 700; color: #0f172a;">${c.name}</div>
+                <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Host IP: <code>${c.host}</code></div>
+                <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Synced ONTs: <strong>${c.ont_count}</strong></div>
+                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">Last Sync: ${c.last_sync}</div>
+              </div>
+              <span class="badge-online">REGISTERED</span>
+            </div>
+            <div style="display: flex; gap: 6px; margin-top: 0.5rem;">
+              <button onclick="syncChassisInventory(${c.id}, '${c.name}')" class="btn btn-primary" style="background-color: #0059b3; font-size: 0.75rem; padding: 5px 8px; flex: 1;">Sync ONTs</button>
+              <button onclick="syncChassisLogs(${c.id}, '${c.name}')" class="btn btn-secondary" style="font-size: 0.75rem; padding: 5px 8px; flex: 1;">Sync Logs & Events</button>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+    } catch (e) {
+      grid.innerHTML = '<div style="font-size: 0.875rem; color: #b91c1c;">Error loading Calix OLT chassis list.</div>';
+    }
+  }
+
+  async function syncChassisInventory(chassisId, chassisName) {
+    showStatus(`Syncing provisioned ONTs from ${chassisName}...`, "info", true);
+    try {
+      const res = await fetch(`/api/calix/sync-inventory/${chassisId}`, { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        showStatus(data.message || `Inventory synced for ${chassisName}.`, "success");
+        loadCalixChassis();
+      } else {
+        showStatus(`Inventory sync error on ${chassisName}: ${data.detail}`, "error");
+      }
+    } catch (e) {
+      showStatus(`Failed to sync inventory: ${e.message}`, "error");
+    }
+  }
+
+  async function syncChassisLogs(chassisId, chassisName) {
+    showStatus(`Pulling alarm and event logs from ${chassisName}...`, "info", true);
+    try {
+      const res = await fetch(`/api/calix/sync-logs/${chassisId}`, { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        showStatus(data.message || `Logs synced for ${chassisName}.`, "success");
+        loadCalixChassis();
+      } else {
+        showStatus(`Log sync error on ${chassisName}: ${data.detail}`, "error");
+      }
+    } catch (e) {
+      showStatus(`Failed to sync logs: ${e.message}`, "error");
+    }
+  }
+
+  async function loadCalixProvisionedONTs() {
+    const container = document.getElementById('calixProvisionedTableContainer');
+    container.innerHTML = '<p style="font-size: 0.875rem; color: #64748b;">Querying provisioned ONTs from database...</p>';
+
+    try {
+      const res = await fetch('/api/calix/onts');
+      if (res.ok) {
+        const data = await res.json();
+        calixOntsAllData = data.onts || [];
+        calixOntsCurrentPage = 1;
+        filterAndPaginateCalixONTs();
+      }
+    } catch (e) {
+      container.innerHTML = '<p style="font-size: 0.875rem; color: #b91c1c;">Error fetching provisioned Calix ONTs.</p>';
+    }
+  }
+
+  function filterAndPaginateCalixONTs() {
+    const textQuery = (document.getElementById('calixSearchInput')?.value || '').toLowerCase().trim();
+    if (!textQuery) {
+      calixOntsFilteredData = calixOntsAllData;
+    } else {
+      calixOntsFilteredData = calixOntsAllData.filter(o => 
+        (o.chassis_name || '').toLowerCase().includes(textQuery) ||
+        (o.id || '').toLowerCase().includes(textQuery) ||
+        (o.sn || '').toLowerCase().includes(textQuery) ||
+        (o.desc || '').toLowerCase().includes(textQuery)
+      );
+    }
+    calixOntsCurrentPage = 1;
+    renderCalixONTsPage();
+  }
+
+  function renderCalixONTsPage() {
+    const container = document.getElementById('calixProvisionedTableContainer');
+    const total = calixOntsFilteredData.length;
+    if (total === 0) {
+      container.innerHTML = '<p style="font-size: 0.875rem; color: #15803d; font-weight: 600;">✓ No matching provisioned ONTs found in database.</p>';
+      return;
+    }
+
+    const totalPages = Math.ceil(total / calixOntsPageSize);
+    if (calixOntsCurrentPage > totalPages) calixOntsCurrentPage = totalPages;
+    if (calixOntsCurrentPage < 1) calixOntsCurrentPage = 1;
+
+    const startIndex = (calixOntsCurrentPage - 1) * calixOntsPageSize;
+    const endIndex = Math.min(startIndex + calixOntsPageSize, total);
+    const pageItems = calixOntsFilteredData.slice(startIndex, endIndex);
+
+    let html = '<table><thead><tr><th>Chassis</th><th>Subscriber ID</th><th>Serial Number</th><th>Description</th><th>Action</th></tr></thead><tbody>';
+    pageItems.forEach(o => {
+      html += `<tr>
+        <td><strong>${o.chassis_name || 'Calix OLT'}</strong></td>
+        <td><code>${o.id || ''}</code></td>
+        <td><strong>${o.sn || 'N/A'}</strong></td>
+        <td>${o.desc || 'N/A'}</td>
+        <td>
+          <button onclick="document.getElementById('deviceIdInput').value='${o.sn || o.id}'; inspectDevice(true); switchCalixTab('inspect');" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.75rem;">Inspect</button>
+        </td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+
+    html += `
+      <div class="pagination-bar">
+        <div class="pagination-info">
+          Showing <strong>${startIndex + 1}</strong> to <strong>${endIndex}</strong> of <strong>${total}</strong> ONTs
+        </div>
+        <div class="pagination-controls">
+          <button onclick="changeCalixPage(-1)" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" ${calixOntsCurrentPage <= 1 ? 'disabled' : ''}>&laquo; Prev</button>
+          <span style="font-size: 0.8rem; font-weight: 600; color: #475569; padding: 0 4px;">Page ${calixOntsCurrentPage} of ${totalPages}</span>
+          <button onclick="changeCalixPage(1)" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" ${calixOntsCurrentPage >= totalPages ? 'disabled' : ''}>Next &raquo;</button>
+        </div>
+      </div>
+    `;
+
+    container.innerHTML = html;
+  }
+
+  function changeCalixPage(delta) {
+    calixOntsCurrentPage += delta;
+    renderCalixONTsPage();
+  }
+
+  async function loadCalixUnassigned() {
+    const container = document.getElementById('calixUnassignedTableContainer');
+    container.innerHTML = '<p style="font-size: 0.875rem; color: #64748b;">Scanning for unassigned Calix ONTs...</p>';
+
+    try {
+      const res = await fetch('/api/calix/unassigned');
+      if (res.ok) {
+        const data = await res.json();
+        const unassigned = data.unassigned || [];
+        if (unassigned.length === 0) {
+          container.innerHTML = '<p style="font-size: 0.875rem; color: #15803d; font-weight: 600;">✓ No unassigned Calix ONTs detected on registered chassis.</p>';
+          return;
+        }
+
+        let html = '<table><thead><tr><th>OLT Chassis</th><th>PON Port</th><th>Serial Number</th><th>Hardware Model</th></tr></thead><tbody>';
+        unassigned.forEach(item => {
+          html += `<tr>
+            <td><strong>${item.chassis_name}</strong></td>
+            <td><code>${item.port}</code></td>
+            <td><strong>${item.sn}</strong></td>
+            <td>${item.model}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      }
+    } catch (e) {
+      container.innerHTML = '<p style="font-size: 0.875rem; color: #b91c1c;">Error scanning unassigned Calix ONTs.</p>';
+    }
+  }
+
+  function showStatus(msg, type = "info", isBusy = false) {
+    const banner = document.getElementById('statusBanner');
+    const text = document.getElementById('statusText');
+    const progressBar = document.getElementById('progressBar');
+
+    banner.className = type;
+    banner.style.display = 'flex';
+    isActionInProgress = isBusy;
+
+    if (isBusy) {
+      text.innerHTML = `<span class="spinner"></span> ${msg}`;
+      progressBar.style.display = "block";
+      toggleButtons(true);
+    } else {
+      text.innerHTML = msg;
+      progressBar.style.display = "none";
+      toggleButtons(false);
+    }
+  }
+
+  function hideStatusBanner() {
+    const banner = document.getElementById('statusBanner');
+    if (banner) banner.style.display = 'none';
+    const progressBar = document.getElementById('progressBar');
+    if (progressBar) progressBar.style.display = 'none';
+  }
+
+  function toggleButtons(disabled) {
+    document.querySelectorAll('button:not(#tabAuthBtn)').forEach(btn => btn.disabled = disabled);
+  }
+
+  function togglePppoeFields() {
+    const mode = document.getElementById('wanModeSelect').value;
+    document.getElementById('pppoeFields').style.display = (mode === 'pppoe') ? 'grid' : 'none';
+  }
+
+  function switchCategory(category, defaultSubTab) {
+    document.querySelectorAll('.primary-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.sub-tab-group').forEach(g => g.classList.remove('active'));
+
+    const pTabs = document.querySelectorAll('.primary-tabs .primary-tab');
+    if (category === 'monitoring') pTabs[0].classList.add('active');
+    if (category === 'provisioning') pTabs[1].classList.add('active');
+    if (category === 'network') pTabs[2].classList.add('active');
+
+    const activeSubGroup = document.getElementById(`subgroup-${category}`);
+    if (activeSubGroup) activeSubGroup.classList.add('active');
+
+    switchSubTab(category, defaultSubTab);
+  }
+
+  function switchSubTab(category, tabName) {
+    const group = document.getElementById(`subgroup-${category}`);
+    if (group) {
+      group.querySelectorAll('.sub-tab').forEach(st => st.classList.remove('active'));
+    }
+
+    document.querySelectorAll('#view-uisp .tab-content').forEach(c => c.classList.remove('active'));
+
+    if (event && event.currentTarget && event.currentTarget.classList.contains('sub-tab')) {
+      event.currentTarget.classList.add('active');
+    } else if (group) {
+      const subTabs = group.querySelectorAll('.sub-tab');
+      if (tabName === 'status' || tabName === 'bulk' || tabName === 'mode') subTabs[0].classList.add('active');
+      if (tabName === 'olts' || tabName === 'adoption' || tabName === 'vlan') subTabs[1].classList.add('active');
+      if (tabName === 'wifi') subTabs[2].classList.add('active');
+    }
+
+    const content = document.getElementById(`tab-${tabName}`);
+    if (content) content.classList.add('active');
+
+    if (tabName === 'olts') loadOLTs();
+    if (tabName === 'bulk') loadUnassignedOnus();
+  }
+
+  async function loadUnassignedOnus() {
+    const container = document.getElementById('unassignedTableContainer');
+    container.innerHTML = '<p style="font-size: 0.875rem; color: #64748b;">Scanning UISP network topology for unassigned ONUs...</p>';
+
+    try {
+      const res = await fetch('/api/devices/unassigned?refresh=true');
+      if (res.ok) {
+        const onus = await res.json();
+        if (!onus || onus.length === 0) {
+          container.innerHTML = '<p style="font-size: 0.875rem; color: #15803d; font-weight: 600;">✓ No unassigned ONUs detected. All network devices are authorized.</p>';
+          document.getElementById('btnBulkAdopt').disabled = true;
+          return;
+        }
+
+        document.getElementById('btnBulkAdopt').disabled = false;
+        let html = `<table><thead><tr><th>Serial Number</th><th>Hardware Model</th><th>Topology Status</th><th>Action</th></tr></thead><tbody>`;
+        onus.forEach(item => {
+          const badge = item.parent_site_id ? '<span class="badge-online">✓ Site Resolved</span>' : '<span class="badge-warning">⚠️ Site Unmapped</span>';
+          const siteText = item.parent_site_name ? ` (${item.parent_site_name})` : '';
+          html += `<tr>
+            <td><strong>${item.sn || item.id}</strong></td>
+            <td>${item.model || 'UFiber ONU'}</td>
+            <td>${badge}${siteText}</td>
+            <td>
+              <button onclick="document.getElementById('deviceIdInput').value='${item.sn || item.id}'; inspectDevice(true); switchCategory('provisioning', 'adoption');" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.75rem;">Inspect</button>
+            </td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      }
+    } catch (e) {
+      container.innerHTML = '<p style="font-size: 0.875rem; color: #b91c1c;">Error scanning for unassigned ONUs.</p>';
+    }
+  }
+
+  async function runBulkAdoption() {
+    if (!confirm('Are you sure you want to auto-authorize all pending ONUs to their parent OLT sites?')) return;
+    showStatus("Executing batch auto-adoption across pending ONUs...", "info", true);
+
+    try {
+      const res = await fetch('/api/devices/bulk-authorize', { method: 'POST' });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.detail || 'Bulk adoption failed');
+
+      showStatus(`Bulk adoption complete: ${result.success_count} authorized, ${result.failed_count} failed/skipped.`, "success");
+      loadUnassignedOnus();
+    } catch (err) {
+      showStatus(`Bulk adoption error: ${err.message}`, "error");
+    }
+  }
+
+  async function loadOLTs() {
+    const grid = document.getElementById('oltGrid');
+    try {
+      const res = await fetch('/api/olts');
+      if (res.ok) {
+        const olts = await res.json();
+        if (!olts || olts.length === 0) {
+          grid.innerHTML = '<div style="font-size: 0.875rem; color: #64748b;">No OLT hardware found in UISP cache.</div>';
+          return;
+        }
+
+        grid.innerHTML = '';
+        olts.forEach(olt => {
+          const isOnline = olt.status === 'active' || olt.status === 'connected';
+          const badgeClass = isOnline ? 'badge-online' : 'badge-offline';
+          const statusText = isOnline ? 'ONLINE' : 'OFFLINE';
+
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.style.margin = '0';
+          card.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: start;">
+              <div>
+                <div style="font-size: 1rem; font-weight: 700; color: #0f172a;">${olt.name}</div>
+                <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Site: ${olt.site_name}</div>
+                <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">IP: ${olt.ip}</div>
+                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">Model: ${olt.model}</div>
+              </div>
+              <span class="${badgeClass}">${statusText}</span>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+    } catch (e) {
+      grid.innerHTML = '<div style="font-size: 0.875rem; color: #b91c1c;">Error loading OLT status metrics.</div>';
+    }
+  }
+
+  async function loadSites() {
+    try {
+      const res = await fetch('/api/sites');
+      if (res.ok) {
+        const sites = await res.json();
+        const select = document.getElementById('siteSelect');
+        select.innerHTML = '<option value="auto">Auto-Detect Parent OLT Site</option>';
+        sites.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.name;
+          select.appendChild(opt);
+        });
+      }
+    } catch (e) {
+      console.error("Failed to load sites:", e);
+    }
+  }
+
+  async function inspectDevice(isUserInitiated = false) {
+    const devId = document.getElementById('deviceIdInput').value.trim();
+    const vendor = document.getElementById('vendorSelect').value;
+    if (!devId) return;
+
+    if (!isUserInitiated && isActionInProgress) return;
+
+    if (isUserInitiated) {
+      showStatus(`Fetching telemetry for ${devId}...`, "info", true);
+    }
+
+    try {
+      const res = await fetch(`/api/device/${vendor}/${devId}`);
+      if (!res.ok) throw new Error("Device lookup failed");
+      const data = await res.json();
+
+      if (vendor === 'calix') {
+        switchCalixTab('inspect');
+        document.getElementById('devTitle').textContent = "ONU Manager";
+        document.getElementById('devSub').textContent = `Calix ${data.model} | SN: ${data.sn} | Subscriber ID: ${data.site_name} | FW: ${data.firmwareVersion || 'Calix E7 OS'}`;
+
+        document.getElementById('calixDevModelBadge').textContent = data.model || '844G';
+        document.getElementById('calixDevRxPower').textContent = `${data.rx_power_dbm} dBm`;
+        document.getElementById('calixChassisDetailLabel').textContent = `Parent OLT: ${data.chassis_name} (${data.chassis_host})`;
+
+        const isOnline = (data.status || 'OFFLINE').toUpperCase() === 'ENABLED' || (data.status || 'OFFLINE').toUpperCase() === 'ACTIVE';
+        const badgeClass = isOnline ? 'badge-online' : 'badge-warning';
+        document.getElementById('calixDevStatusBadge').innerHTML = `<span class="${badgeClass}">${(data.status || 'ENABLED').toUpperCase()}</span>`;
+
+        const score = data.experience_score !== undefined ? data.experience_score : 100;
+        const scoreElem = document.getElementById('calixDevExperienceScore');
+        scoreElem.textContent = `${score}%`;
+        if (score >= 80) scoreElem.style.color = '#10b981';
+        else if (score >= 50) scoreElem.style.color = '#f59e0b';
+        else scoreElem.style.color = '#ef4444';
+
+        loadCalixAlarms(data.sn || devId);
+
+      } else {
+        document.getElementById('devTitle').textContent = "ONU Manager";
+        document.getElementById('devSub').textContent = `${data.vendor} ${data.model} | SN: ${data.sn} | Site: ${data.site_name} | FW: ${data.firmwareVersion || '4.9.1'}`;
+
+        document.getElementById('devRxPower').textContent = `${data.rx_power_dbm} dBm`;
+        const score = data.experience_score !== undefined ? data.experience_score : 100;
+        const scoreElem = document.getElementById('devExperienceScore');
+        if (scoreElem) {
+          scoreElem.textContent = `${score}%`;
+          if (score >= 80) scoreElem.style.color = '#10b981';
+          else if (score >= 50) scoreElem.style.color = '#f59e0b';
+          else scoreElem.style.color = '#ef4444';
+        }
+
+        const isOnline = (data.status || 'OFFLINE').toUpperCase() === 'ACTIVE' || (data.status || 'OFFLINE').toUpperCase() === 'CONNECTED';
+        const badgeClass = isOnline ? 'badge-online' : 'badge-warning';
+        document.getElementById('devStatusBadge').innerHTML = `<span class="${badgeClass}">${(data.status || 'OFFLINE').toUpperCase()}</span>`;
+
+        const mismatchBox = document.getElementById('siteMismatchAlert');
+        if (data.site_mismatch) {
+          mismatchBox.style.display = 'flex';
+        } else {
+          mismatchBox.style.display = 'none';
+        }
+
+        const authBtn = document.getElementById('tabAuthBtn');
+        if (data.authorized && !data.site_mismatch) {
+          authBtn.disabled = true;
+          authBtn.textContent = "Already Authorized (Correct Site)";
+        } else {
+          authBtn.disabled = false;
+          authBtn.textContent = data.site_mismatch ? "Fix / Migrate Site" : "Re-assign / Authorize Site";
+        }
+
+        try {
+          const netRes = await fetch(`/api/device/${vendor}/${devId}/network`);
+          if (netRes.ok) {
+            const netData = await netRes.json();
+            const activeMode = (netData.mode || "bridge").toUpperCase();
+            document.getElementById('devModeBadge').textContent = activeMode;
+
+            if (document.activeElement !== document.getElementById('wanVlanInput') && netData.wanVlan) {
+              document.getElementById('wanVlanInput').value = netData.wanVlan;
+            }
+
+            if (netData.wanMode) {
+              document.getElementById('wanModeSelect').value = netData.wanMode.toLowerCase();
+              togglePppoeFields();
+            }
+
+            if (document.activeElement !== document.getElementById('pppoeUser') && netData.pppoeUser) {
+              document.getElementById('pppoeUser').value = netData.pppoeUser;
+            }
+
+            if (netData.isIpv6Enabled !== undefined) {
+              document.getElementById('ipv6EnableSelect').value = netData.isIpv6Enabled ? "true" : "false";
+            }
+          } else {
+            document.getElementById('devModeBadge').textContent = "UNKNOWN";
+          }
+        } catch (netErr) {
+          console.warn("Network lookup warning:", netErr);
+        }
+      }
+
+      if (isUserInitiated) {
+        showStatus(`Device details loaded successfully for ${data.sn || devId}.`, "success");
+      }
+    } catch (err) {
+      if (isUserInitiated) {
+        showStatus(`Error querying device status: ${err.message}`, "error");
+      }
+    }
+  }
+
+  async function rebootDevice() {
+    const devId = document.getElementById('deviceIdInput').value.trim();
+    const vendor = document.getElementById('vendorSelect').value;
+    if (!confirm(`Are you sure you want to reboot device ${devId}?`)) return;
+
+    showStatus(`Dispatching restart command to ${devId}...`, "info", true);
+
+    try {
+      const res = await fetch(`/api/device/${vendor}/${devId}/reboot`, { method: "POST" });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.detail || result.error || "Reboot failed");
+
+      showStatus(result.message || `Reboot command dispatched successfully to ${devId}.`, "success");
+    } catch (err) {
+      showStatus(`Failed to reboot device: ${err.message}`, "error");
+    }
+  }
+
+  async function authorizeDevice() {
+    const devId = document.getElementById('deviceIdInput').value.trim();
+    const vendor = document.getElementById('vendorSelect').value;
+    const selectedSite = document.getElementById('siteSelect').value;
+
+    showStatus(`Re-assigning / Authorizing device ${devId}...`, "info", true);
+
+    try {
+      const res = await fetch(`/api/device/${vendor}/${devId}/authorize`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ site_id: selectedSite })
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.detail || result.error || "Authorization failed");
+
+      showStatus(result.message || "Device successfully assigned and authorized.", "success");
+      inspectDevice(true);
+    } catch (err) {
+      showStatus(`Site assignment failed: ${err.message}`, "error");
+    }
+  }
+
+  async function setMode(mode) {
+    const devId = document.getElementById('deviceIdInput').value.trim();
+    const vendor = document.getElementById('vendorSelect').value;
+
+    showStatus(`Updating mode to ${mode.toUpperCase()}...`, "info", true);
+
+    try {
+      const res = await fetch(`/api/device/${vendor}/${devId}/mode`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: mode })
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.detail || result.error || "Mode mutation failed");
+
+      showStatus(result.message || `Mode successfully updated to ${mode.toUpperCase()}.`, "success");
+      inspectDevice(true);
+    } catch (err) {
+      showStatus(`Failed to update device mode: ${err.message}`, "error");
+    }
+  }
+
+  async function saveWanConfig() {
+    const devId = document.getElementById('deviceIdInput').value.trim();
+    const vendor = document.getElementById('vendorSelect').value;
+    const wanMode = document.getElementById('wanModeSelect').value;
+    const pppoeUser = document.getElementById('pppoeUser').value.trim();
+    const pppoePass = document.getElementById('pppoePass').value;
+    const enableIpv6 = document.getElementById('ipv6EnableSelect').value === "true";
+
+    showStatus(`Updating WAN mode (IPv4: ${wanMode.toUpperCase()} | IPv6: ${enableIpv6 ? 'ENABLED' : 'DISABLED'})...`, "info", true);
+
+    try {
+      const res = await fetch(`/api/device/${vendor}/${devId}/wan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          wan_mode: wanMode,
+          pppoe_user: pppoeUser,
+          pppoe_password: pppoePass,
+          enable_ipv6: enableIpv6
+        })
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.detail || result.error || "WAN config update failed");
+
+      showStatus(result.message || "WAN settings successfully updated.", "success");
+      inspectDevice(true);
+    } catch (err) {
+      showStatus(`Failed to update WAN configuration: ${err.message}`, "error");
+    }
+  }
+
+  async function updateWanVlan() {
+    const devId = document.getElementById('deviceIdInput').value.trim();
+    const vendor = document.getElementById('vendorSelect').value;
+    const wanVlanVal = document.getElementById('wanVlanInput').value.trim();
+
+    if (!wanVlanVal || isNaN(wanVlanVal)) {
+      showStatus("Please enter a valid numeric WAN VLAN ID.", "error");
+      return;
+    }
+
+    showStatus(`Updating WAN VLAN to ${wanVlanVal}...`, "info", true);
+
+    try {
+      const res = await fetch(`/api/device/${vendor}/${devId}/wan-vlan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ wan_vlan: parseInt(wanVlanVal, 10) })
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.detail || result.error || "WAN VLAN update failed");
+
+      showStatus(result.message || `WAN VLAN successfully updated to ${wanVlanVal}.`, "success");
+      inspectDevice(true);
+    } catch (err) {
+      showStatus(`Failed to update WAN VLAN: ${err.message}`, "error");
+    }
+  }
+
+  async function applyVlanConfig() {
+    const devId = document.getElementById('deviceIdInput').value.trim();
+    const vendor = document.getElementById('vendorSelect').value;
+    const port = parseInt(document.getElementById('vlanPortSelect').value) || 1;
+    const mode = document.getElementById('vlanModeSelect').value;
+    const untaggedVlan = parseInt(document.getElementById('untaggedVlanInput').value) || null;
+    const taggedStr = document.getElementById('taggedVlansInput').value.trim();
+    const taggedVlans = taggedStr ? taggedStr.split(',').map(v => v.trim()).filter(v => v) : [];
+
+    showStatus(`Applying VLAN configuration to Port ${port}...`, "info", true);
+
+    try {
+      const res = await fetch(`/api/device/${vendor}/${devId}/vlan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          untagged_vlan: untaggedVlan,
+          tagged_vlans: taggedVlans,
+          port: port,
+          mode: mode
+        })
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.detail || result.error || "VLAN assignment failed");
+
+      showStatus(result.message || `VLAN configuration applied to Port ${port}.`, "success");
+    } catch (err) {
+      showStatus(`Failed to update VLAN: ${err.message}`, "error");
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadSites();
+
+    if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+    autoRefreshInterval = setInterval(() => {
+      if (document.getElementById('vendorSelect').value === 'ubiquiti') {
+        const devId = document.getElementById("deviceIdInput")?.value?.trim(); if (devId) inspectDevice(false);
+      }
+    }, 60000);
+
+    if ('serviceWorker' in navigator) {
+      const swBlob = new Blob([`self.addEventListener('fetch', function(e) { e.respondWith(fetch(e.request)); });`], {type: 'application/javascript'});
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(err => console.log('SW Registration skipped:', err));
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+.env
+backups/
+data/
+pgdata/
+postgres_data/
+*.db
+*.sql
+*.dump
+*.tar.gz
+docker-compose.yml_ol
+cat
+__pycache__/
+*.py[cod]
+.DS_Store
