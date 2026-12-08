@@ -71,7 +71,7 @@ Populate `.env` with your environment settings:
 | `UISP_API_URL` | Yes | Base URL for UISP NMS API v2.1 (e.g. `https://<uisp-host>/nms/api/v2.1`) |
 | `UISP_USERNAME` | Yes | UISP service account username |
 | `UISP_PASSWORD` | Yes | UISP service account password |
-| `UISP_API_TOKEN` | No | UISP API authentication token |
+| `UISP_API_TOKEN` | Yes | UISP API authentication token |
 | `CALIX_USER` | No | Default SSH username for Calix E7 EXA OLTs |
 | `CALIX_PASS` | No | Default SSH password for Calix E7 EXA OLTs |
 | `CALIX_PORT` | No | SSH port for Calix E7 EXA OLTs (default: `22`) |
