@@ -6,9 +6,9 @@ A containerized Optical Network Unit (ONU) provisioning, diagnostics, and subscr
 
 ## Features
 
-- **Multi-Vendor OLT & CPE Management:** Unified web interface for managing Ubiquiti UFiber ONUs through UISP and Calix E7 EXA chassis over SSH.
+- **Ubiquiti UFiber Management & Auto-Adoption (UISP):** Full lifecycle management via UISP REST APIs, including **auto-adoption of pending ONUs**, optical signal checks, Wi-Fi/CPE configuration, and connectivity diagnostics.
+- **Calix E7 EXA Read-Only Visibility (SSH):** Safe, non-destructive read-only inspection of Calix E7 EXA OLT chassis, PON ports, ONU inventory, and optical levels over SSH.
 - **Encrypted Chassis Credentials:** OLT SSH credentials are stored encrypted at rest in PostgreSQL using symmetric Fernet encryption (`ENCRYPTION_KEY`).
-- **Automated Diagnostics & Provisioning:** Supports ONU status inspection, optical signal checks, Wi-Fi/CPE configuration, and connectivity diagnostics.
 - **Health-Checked Container Stack:** Orchestrated with Docker Compose using `postgres:16-alpine` with built-in `pg_isready` health checks before starting the application service.
 
 ---
@@ -35,7 +35,7 @@ onu-manager/
 │   ├── drivers/
 │   │   ├── base.py          # Abstract driver interface
 │   │   ├── ufiber.py        # UISP v2.1 REST API client for UFiber ONUs
-│   │   └── calix.py         # SSH automation driver for Calix E7 EXA OLTs
+│   │   └── calix.py         # Read-only SSH inspection driver for Calix E7 EXA OLTs
 │   └── templates/
 │       └── index.html       # Web management dashboard
 ├── Dockerfile               # Application container definition
