@@ -14,7 +14,7 @@ A containerized multi-vendor Optical Network Unit (ONU/ONT) management, provisio
   - **Bulk Auto-Adopt:** Scans UISP network topology for unassigned/pending ONUs, resolves parent OLT sites automatically, and supports one-click **Auto-Adopt All Pending ONUs**.
   - **Authorize / Move Site:** Authorizes new ONUs or migrates existing ONUs to an auto-detected or manually selected parent OLT site.
 - **Network & VLAN Config:**
-  - **Mode & WAN Credentials:** Switches between transparent L2 Bridge Mode and Router Mode, and configures IPv4 WAN mode (e.g., DHCP) and IPv6 WAN state (supported on firmware `4.8.0` / `4.9.0` / `4.9.1`).
+  - **Mode & WAN Credentials:** Switches between transparent L2 Bridge Mode and Router Mode, and configures IPv4 WAN mode (e.g., DHCP) and IPv6 WAN state (supported on firmware `4.8.0` and above).
   - **WAN & LAN Service VLAN:** Sets explicit WAN VLAN IDs (Router Mode) and configures per-port LAN service VLANs with Access (untagged native PVID) or Tagged VLAN mappings.
   - **Wi-Fi Radio Info:** Displays integrated Wi-Fi 6 radio capability and UISP controller management status.
 
