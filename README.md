@@ -24,6 +24,13 @@ A containerized multi-vendor Optical Network Unit (ONU/ONT) management, provisio
 - **Discovered Unassigned ONTs *(Experimental)*:** Lists newly discovered, unassigned ONTs detected across registered Calix OLTs.
 - **Calix OLT Registry:** Register multiple Calix E7 OLT chassis targets with Fernet-encrypted SSH credentials (`ENCRYPTION_KEY`) and run on-demand **Sync ONTs** and **Sync Logs & Events** jobs to persist inventory and event history in PostgreSQL.
 
+## Authentication, User Management & UI Updates
+- **Authentication & RBAC (`app/auth.py`, `app/templates/login.html`)**: Added persistent SQLAlchemy `app_users` storage (`username`, `password_hash`, `role`) using salted `scrypt` hashing (`hashlib.scrypt`) and `hmac.compare_digest` verification, automatic startup table creation/seeding of `admin` via `ADMIN_PASS` (defaulting to `changeme123`), HMAC-SHA256 signed `HttpOnly` cookies (`onu_manager_sid`, 7-day TTL) signed with `ENCRYPTION_KEY`, and `/api/*` auth middleware + `require_admin` protection on `/api/users/*`.
+- **Header Controls & User Management Modal (`app/templates/index.html`)**: Moved authentication controls into the top header bar with a user/role badge, **Users** modal (create `tech`/`admin` users, reset passwords, delete non-`admin` users), and **Sign Out**.
+- **Light & Dark Mode (`app/templates/index.html`, `app/templates/login.html`)**: Added a persistent light/dark mode toggle (`onuTheme` in `localStorage`) using CSS variables and `[data-theme="dark"]` across the login page, dashboard, and Users modal.
+- **UISP Token Caching & Multi-Worker Runtime (`app/drivers/ufiber.py`, `docker-compose.yml`, `app/main.py`)**: Cached UISP session tokens in memory (`CACHED_UISP_TOKEN`, 3,600s TTL) across `UbiquitiUFiberDriver` instances, ran 4 Uvicorn workers (`--workers 4`), and ensured `calix_router` is registered once under `require_auth`.
+- **Environment Variable**: `ADMIN_PASS` (optional, default `changeme123`) sets the initial password for a newly seeded `admin` user when no `admin` user exists in `app_users`.
+
 ---
 
 ## Tech Stack
