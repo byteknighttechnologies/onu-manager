@@ -118,6 +118,54 @@
 
     .modal-backdrop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.4); z-index: 9998; backdrop-filter: blur(2px); }
     .modal-dialog { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #ffffff; padding: 1.5rem; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); z-index: 9999; width: 90%; max-width: 440px; }
+
+    :root {
+      --bg-page: #fafafc;
+      --bg-surface: #ffffff;
+      --bg-card: #fafafc;
+      --bg-muted: #f1f5f9;
+      --text-main: #1e293b;
+      --text-heading: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --input-border: #cbd5e1;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    [data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-surface: #111827;
+      --bg-card: #1e293b;
+      --bg-muted: #1f2937;
+      --text-main: #e2e8f0;
+      --text-heading: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: #1f2937;
+      --input-border: #374151;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+    [data-theme="dark"] body { background-color: var(--bg-page); color: var(--text-main); }
+    [data-theme="dark"] .container { background: var(--bg-surface); box-shadow: var(--shadow); }
+    [data-theme="dark"] header { border-bottom-color: var(--border-color); }
+    [data-theme="dark"] header h1 { color: var(--text-heading); }
+    [data-theme="dark"] header p,
+    [data-theme="dark"] .metric-label,
+    [data-theme="dark"] .pagination-info { color: var(--text-muted); }
+    [data-theme="dark"] input,
+    [data-theme="dark"] select { background: var(--bg-card); color: var(--text-heading); border-color: var(--input-border); }
+    [data-theme="dark"] .vendor-toggle-btn { background: var(--bg-card); border-color: var(--input-border); color: var(--text-main); }
+    [data-theme="dark"] .primary-tabs { border-bottom-color: var(--border-color); }
+    [data-theme="dark"] .primary-tab { color: var(--text-muted); }
+    [data-theme="dark"] .sub-tab { background-color: var(--bg-muted); color: var(--text-main); }
+    [data-theme="dark"] .card,
+    [data-theme="dark"] details { background: var(--bg-card); border-color: var(--border-color); }
+    [data-theme="dark"] summary { color: var(--text-heading); }
+    [data-theme="dark"] th { background-color: var(--bg-muted); color: var(--text-main); }
+    [data-theme="dark"] th,
+    [data-theme="dark"] td,
+    [data-theme="dark"] .pagination-bar { border-bottom-color: var(--border-color); border-top-color: var(--border-color); }
+    [data-theme="dark"] .modal-dialog { background: var(--bg-surface); color: var(--text-main); }
+    [data-theme="dark"] #onuAuthBadge { background-color: var(--bg-muted) !important; color: var(--text-main) !important; border-color: var(--input-border) !important; }
+    [data-theme="dark"] #onuUsersFormBox { background: var(--bg-card) !important; border-color: var(--border-color) !important; }
   </style>
 </head>
 <body>
@@ -165,7 +213,13 @@
       <input type="text" id="deviceIdInput" placeholder="Enter SN or UUID..." style="flex: 1;">
       <button id="inspectBtn" onclick="inspectDevice(true)" class="btn btn-primary">Inspect</button>
     </div>
-  </header>
+    <div id="onuHeaderAuth" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span id="onuAuthBadge" style="background-color:#f1f5f9;color:#475569;border:1px solid #cbd5e1;padding:5px 12px;border-radius:20px;font-size:0.8rem;font-weight:600;">...</span>
+    <button type="button" id="onuBtnTheme" class="vendor-toggle-btn" onclick="onuToggleTheme()" style="padding:6px 12px;font-size:0.8rem;">Dark Mode</button>
+    <button id="onuBtnUsers" type="button" class="btn btn-primary" onclick="onuOpenUsers()" style="display:none;padding:6px 12px;font-size:0.8rem;">Users</button>
+    <button type="button" class="vendor-toggle-btn" onclick="onuLogout()" style="padding:6px 12px;font-size:0.8rem;">Sign Out</button>
+  </div>
+</header>
 
   <!-- VIEW 1: UBIQUITI UISP MANAGEMENT SUITE -->
   <div id="view-uisp">
@@ -1352,5 +1406,172 @@
     }
   });
 </script>
+
+<div id="onuUsersBackdrop" class="modal-backdrop" onclick="onuCloseUsers()"></div>
+<div id="onuUsersModal" class="modal-dialog" style="max-width:540px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-color);padding-bottom:0.75rem;margin-bottom:1rem;">
+    <h3 style="margin:0;font-size:1.125rem;color:var(--text-heading);">User Management</h3>
+    <button type="button" onclick="onuCloseUsers()" style="background:none;border:none;color:var(--text-muted);font-size:1.35rem;line-height:1;cursor:pointer;">&times;</button>
+  </div>
+  <div id="onuUsersMsg" style="display:none;padding:8px 12px;border-radius:6px;font-size:0.8125rem;font-weight:600;margin-bottom:0.875rem;"></div>
+  <div id="onuUsersFormBox" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem;background:#fafafc;border:1px solid #e2e8f0;padding:10px;border-radius:8px;">
+    <input id="onuNewUser" type="text" placeholder="Username" style="flex:1 1 130px;" />
+    <input id="onuNewPass" type="password" placeholder="Password (min 6)" style="flex:1 1 140px;" />
+    <select id="onuNewRole" style="flex:0 0 95px;">
+      <option value="tech">tech</option>
+      <option value="admin">admin</option>
+    </select>
+    <button type="button" class="btn btn-primary" onclick="onuAddUser()">Add User</button>
+  </div>
+  <div style="max-height:280px;overflow-y:auto;">
+    <table style="margin-top:0;">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="onuUsersTbody"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+function onuApplyTheme(t) {
+  const btn = document.getElementById("onuBtnTheme");
+  if (t === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+    if (btn) btn.textContent = "Light Mode";
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+    if (btn) btn.textContent = "Dark Mode";
+  }
+  localStorage.setItem("onuTheme", t);
+}
+function onuToggleTheme() {
+  const next = localStorage.getItem("onuTheme") === "dark" ? "light" : "dark";
+  onuApplyTheme(next);
+}
+onuApplyTheme(localStorage.getItem("onuTheme") || "light");
+
+function onuMsg(msg, isErr) {
+  const el = document.getElementById("onuUsersMsg");
+  if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
+  el.textContent = msg;
+  el.style.display = "block";
+  if (isErr) {
+    el.style.backgroundColor = "#fee2e2";
+    el.style.color = "#b91c1c";
+    el.style.border = "1px solid #fecaca";
+  } else {
+    el.style.backgroundColor = "#dcfce7";
+    el.style.color = "#15803d";
+    el.style.border = "1px solid #bbf7d0";
+  }
+}
+async function onuLogout() {
+  await fetch("/logout", { method: "POST" });
+  window.location.href = "/login";
+}
+function onuOpenUsers() {
+  document.getElementById("onuUsersBackdrop").style.display = "block";
+  document.getElementById("onuUsersModal").style.display = "block";
+  onuMsg("", false);
+  onuLoadUsers();
+}
+function onuCloseUsers() {
+  document.getElementById("onuUsersBackdrop").style.display = "none";
+  document.getElementById("onuUsersModal").style.display = "none";
+}
+async function onuLoadUsers() {
+  const res = await fetch("/api/users");
+  if (!res.ok) { onuMsg("Failed to load users.", true); return; }
+  const data = await res.json();
+  const tbody = document.getElementById("onuUsersTbody");
+  tbody.innerHTML = "";
+  (data.users || []).forEach(u => {
+    const tr = document.createElement("tr");
+    const tdU = document.createElement("td");
+    tdU.style.fontWeight = "600";
+    tdU.textContent = u.username;
+
+    const tdR = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = u.role === "admin" ? "badge-online" : "sub-tab";
+    badge.style.cursor = "default";
+    badge.textContent = u.role;
+    tdR.appendChild(badge);
+
+    const tdA = document.createElement("td");
+    tdA.style.textAlign = "right";
+
+    const btnP = document.createElement("button");
+    btnP.type = "button";
+    btnP.className = "btn btn-secondary";
+    btnP.style.cssText = "padding:5px 10px;font-size:0.75rem;margin-right:6px;";
+    btnP.textContent = "Password";
+    btnP.onclick = () => onuResetPass(u.username);
+    tdA.appendChild(btnP);
+
+    if (u.username !== "admin") {
+      const btnD = document.createElement("button");
+      btnD.type = "button";
+      btnD.className = "btn btn-danger";
+      btnD.style.cssText = "padding:5px 10px;font-size:0.75rem;";
+      btnD.textContent = "Delete";
+      btnD.onclick = () => onuDelUser(u.username);
+      tdA.appendChild(btnD);
+    }
+
+    tr.append(tdU, tdR, tdA);
+    tbody.appendChild(tr);
+  });
+}
+async function onuAddUser() {
+  const username = document.getElementById("onuNewUser").value.trim();
+  const password = document.getElementById("onuNewPass").value;
+  const role = document.getElementById("onuNewRole").value;
+  const res = await fetch("/api/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password, role })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { onuMsg(data.detail || "Could not create user.", true); return; }
+  document.getElementById("onuNewUser").value = "";
+  document.getElementById("onuNewPass").value = "";
+  onuMsg("User created.", false);
+  onuLoadUsers();
+}
+async function onuResetPass(username) {
+  const pw = prompt("New password for " + username + " (min 6 chars):");
+  if (!pw) return;
+  const res = await fetch("/api/users/" + encodeURIComponent(username) + "/password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: pw })
+  });
+  const data = await res.json().catch(() => ({}));
+  onuMsg(res.ok ? "Password updated." : (data.detail || "Failed to update password."), !res.ok);
+}
+async function onuDelUser(username) {
+  if (!confirm("Delete user '" + username + "'?")) return;
+  const res = await fetch("/api/users/" + encodeURIComponent(username), { method: "DELETE" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { onuMsg(data.detail || "Delete failed.", true); return; }
+  onuMsg("User deleted.", false);
+  onuLoadUsers();
+}
+(async () => {
+  try {
+    const res = await fetch("/api/me");
+    if (res.status === 401) { window.location.href = "/login"; return; }
+    const me = await res.json();
+    document.getElementById("onuAuthBadge").textContent = me.username + " (" + me.role + ")";
+    if (me.role === "admin") document.getElementById("onuBtnUsers").style.display = "inline-block";
+  } catch (e) {}
+})();
+</script>
+
 </body>
 </html>

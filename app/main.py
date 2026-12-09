@@ -1,9 +1,15 @@
 import os
 import json
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
+from pydantic import BaseModel
+from app.auth import (
+    init_auth_db, authenticate_user, list_users, create_user,
+    update_password, delete_user, create_session, clear_session,
+    get_session_user, require_auth, require_admin
+)
 from app.drivers.ufiber import UbiquitiUFiberDriver, GLOBAL_DEVICE_CACHE, LOCK
 
 app = FastAPI(title="UFiber ONU Manager API", version="1.0.0")
@@ -23,8 +29,22 @@ STATIC_DIR = os.path.join(BASE_DIR, "static")
 if os.path.exists(STATIC_DIR):
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
+@app.on_event("startup")
+def startup_auth():
+    init_auth_db()
+
+@app.middleware("http")
+async def enforce_api_auth(request: Request, call_next):
+    path = request.url.path
+    if path.startswith("/api/") and path not in ("/api/me",):
+        if not get_session_user(request):
+            return JSONResponse(status_code=401, content={"detail": "Authentication required"})
+    return await call_next(request)
+
 @app.get("/")
-def serve_gui():
+def serve_gui(request: Request):
+    if not get_session_user(request):
+        return RedirectResponse(url="/login", status_code=302)
     index_file = os.path.join(TEMPLATES_DIR, "index.html")
     if os.path.exists(index_file):
         return FileResponse(index_file)
@@ -224,8 +244,68 @@ def reboot_device(device_id: str):
 
 # --- Calix APIRouter Registration ---
 from app.calix_routes import router as calix_router
-app.include_router(calix_router)
+app.include_router(calix_router, dependencies=[Depends(require_auth)])
 
-# --- Calix APIRouter Registration ---
-from app.calix_routes import router as calix_router
-app.include_router(calix_router)
+
+class LoginPayload(BaseModel):
+    username: str
+    password: str
+
+class CreateUserPayload(BaseModel):
+    username: str
+    password: str
+    role: str = "tech"
+
+class ResetPassPayload(BaseModel):
+    password: str
+
+@app.get("/login")
+def login_page(request: Request):
+    if get_session_user(request):
+        return RedirectResponse(url="/", status_code=302)
+    return FileResponse(os.path.join(TEMPLATES_DIR, "login.html"))
+
+@app.post("/login")
+def login_submit(payload: LoginPayload, response: Response):
+    user = authenticate_user(payload.username, payload.password)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    create_session(user, response)
+    return {"success": True, "username": user["username"], "role": user["role"]}
+
+@app.post("/logout")
+def logout_submit(response: Response):
+    clear_session(response)
+    return {"success": True}
+
+@app.get("/api/me")
+def api_me(user: dict = Depends(require_auth)):
+    return user
+
+@app.get("/api/users")
+def api_list_users(user: dict = Depends(require_admin)):
+    return {"users": list_users()}
+
+@app.post("/api/users")
+def api_create_user(payload: CreateUserPayload, user: dict = Depends(require_admin)):
+    try:
+        created = create_user(payload.username, payload.password, payload.role)
+        return {"success": True, "user": created}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+@app.post("/api/users/{username}/password")
+def api_reset_password(username: str, payload: ResetPassPayload, user: dict = Depends(require_admin)):
+    try:
+        update_password(username, payload.password)
+        return {"success": True}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+@app.delete("/api/users/{username}")
+def api_remove_user(username: str, user: dict = Depends(require_admin)):
+    try:
+        delete_user(username)
+        return {"success": True}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

@@ -9,6 +9,8 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 from .base import BaseONUDriver
 
 GLOBAL_DEVICE_CACHE = {}
+CACHED_UISP_TOKEN = None
+CACHED_UISP_TOKEN_TS = 0.0
 LOCK = threading.Lock()
 
 class UbiquitiUFiberDriver(BaseONUDriver):
@@ -21,7 +23,7 @@ class UbiquitiUFiberDriver(BaseONUDriver):
         self.session.mount("https://", adapter)
         self.session.mount("http://", adapter)
 
-        self.auth_token = api_token or os.getenv("UISP_API_TOKEN") or os.getenv("UISP_TOKEN")
+        self.auth_token = api_token or os.getenv("UISP_API_TOKEN") or os.getenv("UISP_TOKEN") or (CACHED_UISP_TOKEN if (time.time() - CACHED_UISP_TOKEN_TS < 3600) else None)
         if self.auth_token:
             self.session.headers.update({"x-auth-token": self.auth_token})
 
@@ -57,8 +59,11 @@ class UbiquitiUFiberDriver(BaseONUDriver):
             if r.status_code == 200:
                 self.auth_token = r.headers.get("x-auth-token")
                 if self.auth_token:
+                    global CACHED_UISP_TOKEN, CACHED_UISP_TOKEN_TS
+                    CACHED_UISP_TOKEN = self.auth_token
+                    CACHED_UISP_TOKEN_TS = time.time()
                     self.session.headers.update({"x-auth-token": self.auth_token})
-                    print("[UISP Session] Dynamic login successful!")
+                    print("[UISP Session] Dynamic login successful (cached)!")
                     return True
             print(f"[UISP Session Error] HTTP {r.status_code}")
             return False
