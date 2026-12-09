@@ -47,6 +47,7 @@ A containerized multi-vendor Optical Network Unit (ONU/ONT) management, provisio
 onu-manager/
 ├── app/
 │   ├── main.py              # FastAPI application entrypoint & UISP routes
+│   ├── auth.py              # User accounts, roles, and session handling
 │   ├── calix_routes.py      # Calix E7 EXA OLT registry, sync, and ONT telemetry routes
 │   ├── database.py          # SQLAlchemy / PostgreSQL session & engine setup
 │   ├── models.py            # Database models & Fernet credential encryption helpers
@@ -55,7 +56,8 @@ onu-manager/
 │   │   ├── ufiber.py        # UISP v2.1 REST API client for Ubiquiti UFiber ONUs
 │   │   └── calix.py         # SSH driver for Calix E7 EXA ONT telemetry & inventory
 │   └── templates/
-│       └── index.html       # Unified Ubiquiti & Calix management dashboard
+│       ├── index.html       # Unified Ubiquiti & Calix management dashboard
+│       └── login.html       # Sign-in page
 ├── Dockerfile               # Application container definition
 ├── docker-compose.yml       # App + PostgreSQL service orchestration
 ├── requirements.txt         # Python dependencies
