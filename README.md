@@ -84,10 +84,11 @@ chmod 600 .env
 Populate `.env` with your environment settings:
 
 | Variable | Required | Description |
-| :--- | :---: | :--- |
+| :--- | :--- | :--- |
 | `POSTGRES_PASSWORD` | Yes | Password for the `onu_user` PostgreSQL database role |
 | `DATABASE_URL` | Yes | PostgreSQL connection URI (e.g. `postgresql://onu_user:<password>@db:5432/onu_db`) |
-| `ENCRYPTION_KEY` | Yes | Valid Fernet key used to encrypt/decrypt stored Calix OLT SSH credentials |
+| `ENCRYPTION_KEY` | Yes | Valid Fernet key used to encrypt/decrypt stored Calix OLT SSH credentials and sign session cookies |
+| `ADMIN_PASS` | No | Initial password for the seeded `admin` user on first startup (default: `changeme123`) |
 | `UISP_API_URL` | Yes | Base URL for UISP NMS API v2.1 (e.g. `https://<uisp-host>/nms/api/v2.1`) |
 | `UISP_USERNAME` | Yes | UISP service account username |
 | `UISP_PASSWORD` | Yes | UISP service account password |
@@ -96,13 +97,19 @@ Populate `.env` with your environment settings:
 | `CALIX_PASS` | No | Default SSH password for Calix E7 EXA OLTs |
 | `CALIX_PORT` | No | SSH port for Calix E7 EXA OLTs (default: `22`) |
 
+### 3. Environment Table & Fernet Warning
+
+```markdown
+| `ENCRYPTION_KEY` | Yes | Valid Fernet key used to encrypt/decrypt stored Calix OLT SSH credentials and sign session cookies |
+| `ADMIN_PASS` | No | Initial password for the seeded `admin` user on first startup (default: `changeme123`) |
+
 > **Generating a new Fernet key (for fresh deployments):**
 > ```bash
 > python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 > ```
-> *(Warning: Changing `ENCRYPTION_KEY` on an existing database will prevent previously registered Calix OLT credentials from decrypting.)*
+> *(Warning: Changing `ENCRYPTION_KEY` on an existing database will prevent previously registered Calix OLT credentials from decrypting and invalidate existing signed session cookies.)*
 
-### 3. Build and Start the Stack
+### 4. Build and Start the Stack
 ```bash
 sudo docker compose up -d --build
 ```
