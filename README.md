@@ -21,7 +21,7 @@ A containerized multi-vendor Optical Network Unit (ONU/ONT) management, provisio
 ### Calix E7 EXA (Read-Only ONT Telemetry & Registry via SSH)
 - **ONT Inspection & Telemetry:** Queries ONT status, hardware profile, RX optical power (`dBm`), experience score, parent OLT target info, active ONT alarms, and historical alarm/event logs, with remote **Reboot ONT** and **Refresh Telemetry** actions.
 - **Provisioned ONTs:** Searchable, paginated local database table of synced Calix ONTs filterable by chassis, serial number, or subscriber ID with one-click inspection.
-- **Discovered Unassigned ONTs:** Lists newly discovered, unassigned ONTs detected across registered Calix OLTs.
+- **Discovered Unassigned ONTs *(Experimental)*:** Lists newly discovered, unassigned ONTs detected across registered Calix OLTs.
 - **Calix OLT Registry:** Register multiple Calix E7 OLT chassis targets with Fernet-encrypted SSH credentials (`ENCRYPTION_KEY`) and run on-demand **Sync ONTs** and **Sync Logs & Events** jobs to persist inventory and event history in PostgreSQL.
 
 ---
